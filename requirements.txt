@@ -1,0 +1,7 @@
+flask
+opencv-contrib-python
+numpy
+qrcode[pil]
+cryptography
+mediapipe
+gunicorn; sys_platform != "win32"
