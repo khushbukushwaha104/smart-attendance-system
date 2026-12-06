@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:sans-serif;max-width:380px;margin:20px auto;padding:0 16px}input,button,video{width:100%;box-sizing:border-box;margin:6px 0;padding:10px}td{padding:8px}</style>
+<h2>{{ title }}</h2>
+<form method="post" id="form">
+ {% if attend %}<p><b>{{ subject }}</b>: press the button, then blink once.</p><input type="hidden" name="t" value="{{ t }}"><input type="hidden" name="subject" value="{{ subject }}">
+ <input type="hidden" name="lat" id="lat"><input type="hidden" name="lon" id="lon">
+ {% else %}<input name="name" placeholder="Name" required><input name="department" placeholder="Department" required>{% if need_code %}<input name="code" type="password" placeholder="Access code" required>{% endif %}{% endif %}
+ <input name="roll" placeholder="Student ID / Roll number" required>
+ <video id="video" autoplay playsinline muted></video>
+ <input type="hidden" name="frames" id="frames">
+ {% if not attend %}<label><input type="checkbox" required style="width:auto"> I agree to my face data being saved for attendance</label>{% endif %}
+ <button id="btn">Start blink check</button><p id="status"></p>
+</form>
+<script>
+const $=id=>document.getElementById(id), video=$("video");
+navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}})
+ .then(s=>video.srcObject=s).catch(()=>alert("Please allow camera access"));
+function snap(width){
+ const c=document.createElement("canvas");
+ c.width=width; c.height=width*video.videoHeight/video.videoWidth;
+ c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",0.8);
+}
+$("form").onsubmit=async e=>{
+ e.preventDefault();
+ if(!video.videoWidth) return alert("Camera not ready");
+ $("btn").disabled=true; $("status").textContent="Look at the camera and blink once now...";
+ const shots=[];
+ for(let i=0;i<24;i++){shots.push(snap(400)); await new Promise(r=>setTimeout(r,150));}
+ $("frames").value=JSON.stringify(shots);
+ {% if attend %}
+ $("status").textContent="Checking location...";
+ navigator.geolocation.getCurrentPosition(p=>{$("lat").value=p.coords.latitude;$("lon").value=p.coords.longitude;$("status").textContent="Verifying...";$("form").submit()},
+  ()=>{$("btn").disabled=false;alert("Please allow location access")},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ {% else %}
+ $("status").textContent="Verifying..."; $("form").submit();
+ {% endif %}
+};
+</script>

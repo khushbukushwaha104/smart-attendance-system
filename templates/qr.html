@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:sans-serif;max-width:380px;margin:20px auto;padding:0 16px}input,button,video{width:100%;box-sizing:border-box;margin:6px 0;padding:10px}td{padding:8px}</style>
+<h2>Scan to mark attendance</h2>
+<form method="post"><input type="hidden" name="code" value="{{ code }}">
+<select name="subject" onchange="this.form.submit()" style="width:100%;padding:10px">
+{% for s in subjects %}<option {% if s == subject %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></form>
+<img id="q" width="100%">
+<script>
+const url="/qr.png?"+new URLSearchParams({subject:{{ subject|tojson }}});
+async function load(){
+ const r=await fetch(url,{method:"POST",body:new URLSearchParams({code:{{ code|tojson }}})});
+ if(r.ok) document.getElementById("q").src=URL.createObjectURL(await r.blob());
+}
+load(); setInterval(load,5000);
+</script>
